@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# local state and secrets
+config.json
+.env
+sms_export/
+
+# never publish signing material or device-side binaries
+keys/
+*.apk
+*.dex
+CERT.*.tmp
+
+# virtualenvs / editors / OS
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/

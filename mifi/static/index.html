@@ -1,0 +1,423 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة MiFi</title>
+<style>
+:root{--bg:#0f1419;--card:#171d24;--line:#243040;--text:#e6edf3;--muted:#93a1b1;
+--accent:#2dd4bf;--accent2:#0ea5a5;--red:#f87171;--amber:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.6}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+padding:16px 22px;border-bottom:1px solid var(--line);background:#121820;position:sticky;top:0;z-index:5}
+h1{font-size:19px;margin:0;font-weight:700}
+h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-right:8px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);background:#1b2430}
+.badge.ok{color:#5eead4;border-color:#155e56}
+.badge.bad{color:#fca5a5;border-color:#7f1d1d;background:#2a1517}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+nav{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--muted);border:1px solid var(--line);
+padding:7px 16px;border-radius:9px;cursor:pointer;font-size:14px}
+nav button.active{color:#08201d;background:var(--accent);border-color:var(--accent);font-weight:700}
+section{display:none}
+section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+.card .big{font-size:22px;font-weight:700;direction:ltr;text-align:right}
+.card .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.card.warn{border-color:#7f1d1d;background:#241417}
+button.act{background:var(--accent);color:#08201d;border:0;border-radius:9px;
+padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}
+button.act:hover{background:var(--accent2)}
+button.ghost{background:#1b2430;color:var(--text);border:1px solid var(--line);
+border-radius:9px;padding:8px 14px;cursor:pointer;font-size:13px}
+button.danger{background:#7f1d1d;color:#fff;border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{background:#0d1218;color:var(--text);border:1px solid var(--line);
+border-radius:9px;padding:9px 12px;font-size:14px;font-family:inherit}
+input:focus,textarea:focus{outline:1px solid var(--accent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.hint{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-size:13px}
+th{color:var(--muted);font-weight:600;background:#141b23}
+td.date,td.addr{direction:ltr;text-align:right;white-space:nowrap;color:var(--muted)}
+td.body{white-space:pre-wrap;word-break:break-word}
+pre#ussd-out{background:#0b1015;border:1px solid var(--line);border-radius:12px;
+padding:14px;white-space:pre-wrap;word-break:break-word;min-height:52px;margin:10px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+background:#7f1d1d;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;
+display:none;max-width:90vw;z-index:20;box-shadow:0 6px 24px #0008}
+#toast.ok{background:#115e59}
+#toast.show{display:block}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.checks .yes{color:#5eead4}
+.checks .no{color:#fca5a5}
+.mono{direction:ltr;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>لوحة MiFi <small>T-ELEK-4G-412B · TM3-E</small></h1>
+  <div class="badges">
+    <span id="conn" class="badge">جارٍ الاتصال…</span>
+    <span id="net" class="badge">الشبكة: —</span>
+    <span id="uptime" class="badge">التشغيل: —</span>
+  </div>
+</header>
+<main>
+  <div id="pending-banner" class="card warn" style="display:none;margin-bottom:14px">
+    يوجد تغيير شبكة معلّق لم يُسترجَع. افتح «التشخيص» واضغط «إصلاح».
+  </div>
+
+  <nav>
+    <button data-tab="overview" class="active">نظرة عامة</button>
+    <button data-tab="sms">الرسائل</button>
+    <button data-tab="ussd">USSD والرصيد</button>
+    <button data-tab="diag">التشخيص</button>
+  </nav>
+
+  <section id="tab-overview" class="active">
+    <div class="grid">
+      <div class="card"><h3>المشغّل والشريحة</h3>
+        <div class="big" id="operator">—</div>
+        <div class="sub" id="sim">حالة الشريحة: —</div>
+        <div class="sub" id="netmode">وضع الشبكة: —</div>
+      </div>
+      <div class="card"><h3>نوع الشبكة</h3>
+        <div class="big" id="nettype">—</div>
+        <div class="sub">USSD يعمل على 3G/2G فقط</div>
+      </div>
+      <div class="card"><h3>الرسائل</h3>
+        <div class="big" id="smscount">—</div>
+        <div class="sub">رسالة محفوظة على الجهاز</div>
+      </div>
+      <div class="card"><h3>الرصيد / USSD</h3>
+        <div class="big" id="balance">—</div>
+        <div class="row">
+          <button class="act" id="btn-balance">إدخال كود المشغّل</button>
+        </div>
+        <div class="hint">الرصيد يعتمد على كود المشغّل. أدخل الكود في تبويب USSD.</div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>التحكم بالشبكة</h3>
+        <div class="row">
+          <button class="ghost" data-net="lte">LTE (4G)</button>
+          <button class="ghost" data-net="3g">3G</button>
+        </div>
+        <div class="hint">تغيير الوضع يقطع البيانات بضع ثوانٍ. لا يُسجَّل كتغيير مؤقت.</div>
+      </div>
+      <div class="card"><h3>نقطة اتصال الواي فاي</h3>
+        <div class="row">
+          <input id="wifi-ssid" placeholder="اسم الشبكة" style="flex:1;min-width:120px">
+          <input id="wifi-pass" placeholder="كلمة المرور (8–32)" style="flex:1;min-width:120px">
+        </div>
+        <div class="row"><button class="ghost" id="btn-wifi">حفظ</button></div>
+        <div class="hint">تنبيه: سيُقطع اتصال العملاء المتصلين حالياً.</div>
+      </div>
+      <div class="card"><h3>آخر خطأ</h3>
+        <div class="sub" id="last-error">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-sms">
+    <div class="row">
+      <button class="ghost" id="btn-sms">تحديث الرسائل</button>
+      <label class="hint"><input type="checkbox" id="sms-unread"> غير المقروءة فقط</label>
+      <span style="flex:1"></span>
+      <a class="hint" href="/api/sms/export?fmt=csv">تنزيل CSV</a>
+      <a class="hint" href="/api/sms/export?fmt=html">HTML</a>
+      <a class="hint" href="/api/sms/export?fmt=json">JSON</a>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>التاريخ</th><th>المرسل</th><th>النص</th></tr></thead>
+      <tbody id="sms-table"><tr><td colspan="4" class="hint">اضغط «تحديث الرسائل».</td></tr></tbody>
+    </table>
+  </section>
+
+  <section id="tab-ussd">
+    <div class="card">
+      <h3>إرسال كود USSD</h3>
+      <div class="row">
+        <input id="ussd-code" value="" placeholder="أدخل كود المشغّل" class="mono" style="flex:1;min-width:140px" dir="ltr">
+        <button class="act" id="btn-ussd">إرسال</button>
+      </div>
+      <div class="row">
+        <label class="hint"><input type="checkbox" id="ussd-keep"> إبقاء الشبكة على 3G بعد القراءة</label>
+      </div>
+      <div class="hint">الأكواد لا تعمل على LTE؛ الأداة تحوّل إلى 3G ثم تعيد LTE تلقائياً. الأكواد التفاعلية تبقى مفتوحة حتى ترد أو تلغي. سيُحوَّل الجهاز مؤقتاً وقد ينقطع الإنترنت لحظياً.</div>
+      <pre id="ussd-out">لم تُرسل أي نتيجة بعد.</pre>
+      <div id="ussd-reply-row" class="row" style="display:none">
+        <input id="ussd-reply-text" placeholder="نص الرد (رقم الخيار غالباً)" class="mono" style="flex:1" dir="ltr">
+        <button class="act" id="btn-ussd-reply">إرسال الرد</button>
+        <button class="ghost" id="btn-ussd-cancel">إلغاء وإغلاق</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-diag">
+    <div class="row">
+      <button class="act" id="btn-doctor">تشغيل الفحص</button>
+      <button class="ghost" id="btn-fix">إصلاح المعلّق</button>
+      <span style="flex:1"></span>
+      <button class="danger" id="btn-reboot">إعادة تشغيل الجهاز</button>
+    </div>
+    <ul class="checks" id="doctor-list"><li class="hint">لم يُشغَّل الفحص بعد.</li></ul>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const NM = {"1":"4G/3G تلقائي","2":"3G"};
+let busy = false;  // pause polling while a device operation is in flight
+let stateBusy = false;  // never stack state polls on a slow/dead daemon
+
+function toast(msg, ok) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "show" + (ok ? " ok" : "");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = ""; }, 6000);
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { message: text }; }
+  if (!r.ok) {
+    const msg = (data && (data.message || (data.detail && data.detail.message) || data.detail)) || ("HTTP " + r.status);
+    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+  }
+  return data;
+}
+
+function fmtUptime(s) {
+  if (s == null) return "—";
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+}
+
+function setBadge(el, text, ok) {
+  el.textContent = text;
+  el.className = "badge " + (ok ? "ok" : "bad");
+}
+
+async function loadState() {
+  if (busy || stateBusy) return;
+  stateBusy = true;
+  try {
+    const s = await api("/api/state");
+    setBadge($("#conn"), (s.adb_ok ? "ADB متصل" : "ADB مقطوع") + " · " + (s.api_ok ? "API يعمل" : "API متوقف"),
+      s.adb_ok && s.api_ok);
+    setBadge($("#net"), "الشبكة: " + (s.network_type || "—"), s.adb_ok);
+    setBadge($("#uptime"), "التشغيل: " + fmtUptime(s.uptime_s), s.adb_ok);
+    $("#operator").textContent = s.operator || "—";
+    $("#sim").textContent = "حالة الشريحة: " + (s.sim_state || "—");
+    $("#netmode").textContent = "وضع الشبكة: " + (NM[s.netmode] || s.netmode || "—");
+    $("#nettype").textContent = s.network_type || "—";
+    $("#smscount").textContent = (s.sms_count == null ? "—" : s.sms_count);
+    $("#last-error").textContent = s.last_error || "—";
+    $("#pending-banner").style.display = s.pending ? "block" : "none";
+  } catch (e) {
+    setBadge($("#conn"), "تعذّر الوصول للخادم", false);
+  } finally {
+    stateBusy = false;
+  }
+}
+
+function showUssd(r) {
+  $("#ussd-out").textContent = r.text || "(لا نص)";
+  $("#ussd-reply-row").style.display = r.interactive ? "flex" : "none";
+  $("#balance").textContent = r.interactive ? "قائمة تفاعلية" : (r.text || "—");
+  if (r.text) toast("تم استلام رد USSD", true);
+}
+
+async function sendUssd(code) {
+  if (busy) return;
+  busy = true;
+  $("#ussd-out").textContent = "جارٍ التحويل إلى 3G وإرسال الكود…";
+  try {
+    const r = await api("/api/ussd", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({code: code, keep_3g: $("#ussd-keep").checked})
+    });
+    showUssd(r);
+  } catch (e) {
+    $("#ussd-out").textContent = "فشل: " + e.message;
+    toast(e.message);
+  } finally {
+    busy = false;
+    loadState();
+  }
+}
+
+async function loadSms() {
+  const unread = $("#sms-unread").checked;
+  const tbody = $("#sms-table");
+  tbody.textContent = "";
+  try {
+    let rows = await api("/api/sms?limit=300");
+    if (unread) rows = rows.filter(r => !r.read);
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4; td.className = "hint"; td.textContent = "لا توجد رسائل.";
+      tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    for (const m of rows) {
+      const tr = document.createElement("tr");
+      const cells = [
+        ["", String(m.id)],
+        ["date", m.date_iso || "غير معروف"],
+        ["addr", m.address || "—"],
+        ["body", m.body || ""]
+      ];
+      for (const [cls, text] of cells) {
+        const td = document.createElement("td");
+        if (cls) td.className = cls;
+        td.textContent = text;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function runDoctor(fix) {
+  const list = $("#doctor-list");
+  list.textContent = "جارٍ الفحص…";
+  try {
+    const checks = await api("/api/doctor" + (fix ? "?fix=true" : ""));
+    list.textContent = "";
+    for (const c of checks) {
+      const li = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = c.ok ? "yes" : "no";
+      mark.textContent = (c.ok ? "✓ " : "✗ ");
+      li.appendChild(mark);
+      li.appendChild(document.createTextNode(c.check + " — " + c.detail));
+      list.appendChild(li);
+    }
+    loadState();
+  } catch (e) {
+    list.textContent = "فشل الفحص: " + e.message;
+    toast(e.message);
+  }
+}
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    btn.classList.add("active");
+    $("#tab-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "sms") loadSms();
+  });
+});
+
+$("#btn-balance").addEventListener("click", () => {
+  document.querySelector('nav button[data-tab="ussd"]').click();
+  $("#ussd-code").focus();
+});
+$("#btn-ussd").addEventListener("click", () => {
+  const code = $("#ussd-code").value.trim();
+  if (!code) return toast("أدخل كود المشغّل");
+  if (!/^[*#+0-9]+$/.test(code)) return toast("الكود يقبل الأرقام و * و # و + فقط");
+  sendUssd(code);
+});
+$("#btn-ussd-reply").addEventListener("click", async () => {
+  const text = $("#ussd-reply-text").value.trim();
+  if (!text) return toast("أدخل نص الرد");
+  busy = true;
+  try {
+    const r = await api("/api/ussd/reply", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text})
+    });
+    $("#ussd-reply-text").value = "";
+    showUssd(r);
+  } catch (e) { toast(e.message); }
+  finally { busy = false; }
+});
+$("#btn-ussd-cancel").addEventListener("click", async () => {
+  busy = true;
+  try {
+    await api("/api/ussd/cancel", {method: "POST"});
+    $("#ussd-reply-row").style.display = "none";
+    $("#ussd-out").textContent = "أُلغيت الجلسة وأُعيد وضع الشبكة.";
+  } catch (e) { toast(e.message); }
+  finally { busy = false; loadState(); }
+});
+
+$("#btn-sms").addEventListener("click", loadSms);
+$("#sms-unread").addEventListener("change", loadSms);
+
+$("#btn-wifi").addEventListener("click", async () => {
+  const ssid = $("#wifi-ssid").value.trim();
+  const password = $("#wifi-pass").value;
+  if (!ssid) return toast("أدخل اسم الشبكة");
+  try {
+    const r = await api("/api/wifi", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ssid, password})
+    });
+    toast(r.warning || "حُفظت الإعدادات", true);
+  } catch (e) { toast(e.message); }
+});
+
+document.querySelectorAll("[data-net]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    try {
+      await api("/api/net", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({mode: btn.dataset.net})
+      });
+      toast("تم ضبط الشبكة على " + btn.textContent, true);
+      setTimeout(loadState, 4000);
+    } catch (e) { toast(e.message); }
+  });
+});
+
+$("#btn-doctor").addEventListener("click", () => runDoctor(false));
+$("#btn-fix").addEventListener("click", () => runDoctor(true));
+
+let rebootArmed = false;
+$("#btn-reboot").addEventListener("click", async () => {
+  if (!rebootArmed) {
+    rebootArmed = true;
+    $("#btn-reboot").textContent = "اضغط مرة أخرى للتأكيد";
+    setTimeout(() => {
+      rebootArmed = false;
+      $("#btn-reboot").textContent = "إعادة تشغيل الجهاز";
+    }, 5000);
+    return;
+  }
+  rebootArmed = false;
+  $("#btn-reboot").textContent = "إعادة تشغيل الجهاز";
+  try {
+    await api("/api/reboot", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({confirm: true})
+    });
+    toast("أُرسل أمر إعادة التشغيل", true);
+  } catch (e) { toast(e.message); }
+});
+
+loadState();
+setInterval(loadState, 10000);
+</script>
+</body>
+</html>
