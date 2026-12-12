@@ -130,6 +130,13 @@ class ServerTest(unittest.TestCase):
         self.assertIn('dir="rtl"', r.text)
         self.assertIn('id="ussd-out"', r.text)
 
+    def test_index_has_language_toggle(self):
+        body = self.client.get("/").text
+        self.assertIn('id="btn-lang"', body)
+        self.assertIn('data-i18n="tab.overview"', body)
+        self.assertIn('"MiFi Dashboard"', body)
+        self.assertIn('"العربية"', body)
+
     def test_index_has_no_default_ussd_code(self):
         body = self.client.get("/").text
         self.assertNotRegex(body, r'id="ussd-code"[^>]*value="\*')

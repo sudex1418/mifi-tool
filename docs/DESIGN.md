@@ -9,7 +9,8 @@ The README is authoritative for current behavior.
 ## 1. Goals
 
 - One CLI that covers the useful operations without the fragile stock UI.
-- A local Arabic RTL dashboard that reuses the same core.
+- A local bilingual (Arabic/English) dashboard with RTL/LTR switching that
+  reuses the same core.
 - Robust behavior on a device that reboots itself and whose admin daemon
   sometimes stops answering.
 - A safe USSD flow: never leave the modem on 3G without a recovery record.
@@ -49,7 +50,7 @@ mifi/
   diag.py     doctor checks + journal repair
   cli.py      argparse commands and Arabic errors
   server.py   FastAPI routes
-  static/index.html   single-file RTL dashboard
+  static/index.html   single-file bilingual dashboard (RTL/LTR)
 bin/mifi      no-install entry point
 ```
 
@@ -138,8 +139,12 @@ matters because a dead daemon can make one request take several seconds.
 | `/api/ussd/cancel` | POST | close and restore |
 | `/api/net` | POST | set LTE / 3G |
 | `/api/wifi` | POST | set hotspot SSID / password |
-| `/api/doctor` | GET | run checks (`fix=true` repairs) |
+| `/api/doctor` | GET | run checks (`fix=true` repairs; `lang=en` localizes details) |
 | `/api/reboot` | POST | requires `{"confirm": true}` |
+
+The page ships both language dictionaries in its single script and switches
+`<html lang/dir>`; no build step or server-side templates. Doctor details come
+from the backend, so the page passes its `lang` to `/api/doctor`.
 
 `MifiError` subclasses map to HTTP 503 with `{code, message}`. Validation errors
 are 422; bad modes/SSIDs/passwords/reboot-without-confirm are 400.
@@ -171,7 +176,7 @@ modifications. It is out of scope.
 - USSD parsing, mode detection, 3G switch, journal/restore, interactive menus,
   reply/cancel, crash repair, and input validation;
 - CLI mappings and exit codes;
-- FastAPI routes, validation, and the RTL page.
+- FastAPI routes, validation, and the bilingual page.
 
 No test needs a real device. Live smoke tests were run separately against the
 hardware and are not part of CI.

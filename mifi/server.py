@@ -119,8 +119,8 @@ def create_app(cfg: Config, adb: Adb, api: WebApi) -> FastAPI:
         return {"ok": True, "warning": "سيُقطع اتصال العملاء الحاليين"}
 
     @app.get("/api/doctor")
-    def api_doctor(fix: bool = False):
-        return diag.doctor(cfg, adb, api, fix=fix)
+    def api_doctor(fix: bool = False, lang: str = "ar"):
+        return diag.doctor(cfg, adb, api, fix=fix, lang=lang)
 
     @app.post("/api/reboot")
     def api_reboot(body: RebootIn):

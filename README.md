@@ -3,7 +3,7 @@
 [![tests](https://github.com/sudex1418/mifi-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/sudex1418/mifi-tool/actions/workflows/tests.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](LICENSE)
 
-A command-line tool and a local Arabic (RTL) web dashboard for a **T-ELEK-4G-412B**
+A command-line tool and a local bilingual (Arabic/English) web dashboard for a **T-ELEK-4G-412B**
 MiFi (model **TM3-E**, Android 4.4.4), driven over **ADB** and the device's own
 HTTP admin API.
 
@@ -15,6 +15,10 @@ APN/device info, diagnostics, and an explicit reboot.
 
 > **No carrier-specific values are hardcoded.** USSD codes are supplied by you,
 > the ADB serial is discovered automatically, and nothing is tied to one SIM.
+
+| العربية (RTL) | English (LTR) |
+| --- | --- |
+| ![Arabic dashboard](docs/dashboard-ar.png) | ![English dashboard](docs/dashboard-en.png) |
 
 ## Features
 
@@ -32,8 +36,10 @@ APN/device info, diagnostics, and an explicit reboot.
 - **Doctor** — checks ADB, the port forward, the admin API, SMS capability,
   the command inventory, and any half-finished network change; `--fix`
   repairs the journaled change.
-- **Local dashboard** — a single Arabic RTL page with live status, an SMS
-  table with downloads, a USSD box, and diagnostics/reboot controls.
+- **Local dashboard** — a single self-contained page in **Arabic or English**
+  (RTL/LTR) with live status, an SMS table with downloads, a USSD box, and
+  diagnostics/reboot controls. It follows the browser language on first visit
+  and remembers the choice.
 - **`--json`** on the commands that matter, for scripting.
 
 ## How it works
@@ -139,10 +145,12 @@ mifi serve
 # open http://127.0.0.1:8765
 ```
 
-The page is Arabic and RTL by design: status cards, an SMS tab with downloads,
-a USSD panel with the 3G warning and a reply box, and a diagnostics tab with
-"fix" and a double-confirmed reboot. It polls `/api/state` every 10 seconds and
-never stacks polls while the device is busy or a request is still running.
+The page is bilingual: status cards, an SMS tab with downloads, a USSD panel
+with the 3G warning and a reply box, and a diagnostics tab with "fix" and a
+double-confirmed reboot. Use the **English / العربية** button in the header to
+switch language and direction (LTR/RTL); the choice is stored in the browser.
+It polls `/api/state` every 10 seconds and never stacks polls while the device
+is busy or a request is still running.
 
 ## Configuration and security
 
@@ -213,12 +221,15 @@ risk: switching network modes briefly drops connectivity.
 
 ## العربية
 
-أداة سطر أوامر ولوحة ويب محلية عربية لإدارة راوتر **T-ELEK-4G-412B**
+أداة سطر أوامر ولوحة ويب محلية ثنائية اللغة (عربية/إنجليزية) لإدارة راوتر **T-ELEK-4G-412B**
 (الموديل **TM3-E**، Android 4.4.4) عبر ADB وخادم الويب الداخلي.
 
 **المزايا:** الحالة، قراءة/تصدير الرسائل، USSD والرصيد مع تحويل تلقائي إلى 3G
 وعودة LTE، وضع الشبكة، نقطة اتصال الواي فاي، APN، التشخيص والإصلاح، وإعادة
 تشغيل صريحة.
+
+اللوحة تفتح بلغة المتصفح؛ زر **English / العربية** في أعلى الصفحة يبدّل اللغة
+والاتجاه (RTL/LTR) ويتذكّر اختيارك.
 
 **البدء السريع:**
 

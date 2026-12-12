@@ -12,7 +12,8 @@ rules matter more than usual.
 - **Never commit signing keys, APKs, `*.dex`, `CERT.*`, credentials, exports,
   or session files.** They are in `.gitignore`; keep it that way.
 - **Arabic user-facing text** is fine and encouraged; code comments and commit
-  messages should be in English.
+  messages should be in English. Dashboard strings live in the `ar` and `en`
+  dictionaries in `mifi/static/index.html` — keep both in sync.
 - **No sending SMS, no root/AT, no IMEI changes.** Those are out of scope.
 
 ## Development

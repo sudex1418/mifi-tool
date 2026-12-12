@@ -134,6 +134,14 @@ class DoctorTest(unittest.TestCase):
         self.assertTrue(checks["api"]["ok"])
         self.assertTrue(checks["adb"]["ok"])
 
+    def test_doctor_english_messages(self):
+        adb = FakeAdb()
+        checks = {c["check"]: c for c in
+                  diag.doctor(Config(), adb, FakeApi(adb=adb), lang="en")}
+        self.assertEqual(checks["adb"]["detail"], "device connected")
+        self.assertEqual(checks["sms_read"]["detail"], "works")
+        self.assertEqual(checks["pending_restore"]["detail"], "nothing pending")
+
     def test_doctor_reports_sms_read_failure(self):
         class NoSms(FakeAdb):
             def shell(self, cmd, timeout=20.0):
